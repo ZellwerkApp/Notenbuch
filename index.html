@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2c5a86">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notenbuch">
+<title>Notenbuch</title>
+<style>
+:root{--bg:#f5f4f0;--card:#fff;--ink:#1c1c1e;--mute:#6c6c72;--line:#e2e0da;--acc:#2c5a86;--accs:#e3ecf5;--good:#2d7a4d;--goods:#e2f2e8;--bad:#b0402c;--bads:#f8e5e1;--warn:#9a6a12;--warns:#f8efd9;--r:12px}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1f1f22;--ink:#ededf0;--mute:#9a9aa2;--line:#33333a;--acc:#7fb0e0;--accs:#1d3044;--good:#6cc58e;--goods:#173325;--bad:#ef8a76;--bads:#3a1f1a;--warn:#e0b45a;--warns:#3a2e14}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));display:flex;gap:10px;align-items:center}
+header .brand{font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+header select{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600}
+#status{font-size:12px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:5px}
+#status i{width:8px;height:8px;border-radius:50%;background:var(--good);display:inline-block}
+#status.pending i,#status.saving i{background:var(--warn)}
+#status.err i{background:var(--bad)}
+main{max-width:980px;margin:0 auto;padding:14px 14px 96px}
+nav#tabs{position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav#tabs button{flex:1;max-width:160px;border:0;background:none;padding:9px 2px 10px;font-size:12px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav#tabs button b{font-size:18px;line-height:1;font-weight:600}
+nav#tabs button.on{color:var(--acc);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:4px 0 12px}
+h3{font-size:15px;margin:0 0 10px}
+.mute{color:var(--mute)}.small{font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+input[type=text],input[type=date],input[type=number],select,textarea{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 10px;width:100%}
+textarea{min-height:90px;resize:vertical}
+label.f{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){.btn.pri{color:#0d1a26}}
+.btn.dang{color:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.ic{border:1px solid var(--line);background:var(--card);border-radius:9px;width:36px;height:36px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.ic.on{background:var(--accs);border-color:var(--acc);color:var(--acc)}
+.lhead{display:grid;grid-template-columns:40px 1fr 40px;gap:8px;align-items:center}
+.lhead input[type=date]{text-align:center;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--accs);color:var(--acc)}
+.chip.bad{background:var(--bads);color:var(--bad)}.chip.warn{background:var(--warns);color:var(--warn)}.chip.good{background:var(--goods);color:var(--good)}
+.srow{display:grid;grid-template-columns:38px 1fr auto 36px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.srow:first-child{border-top:0}
+.sname{min-width:0;overflow:hidden}
+.sname span{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sname small{color:var(--mute);font-size:12px}
+.srow.abs .sname span{color:var(--mute);text-decoration:line-through}
+.att{width:38px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:13px;color:var(--good)}
+.att.f{background:var(--bads);color:var(--bad);border-color:var(--bad)}
+.att.e{background:var(--warns);color:var(--warn);border-color:var(--warn)}
+.att.v{background:var(--accs);color:var(--acc);border-color:var(--acc)}
+.qb{display:flex;gap:5px}
+.qb button{width:42px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
+.qb button.on.k-pp,.qb button.on.k-p{background:var(--goods);color:var(--good);border-color:var(--good)}
+.qb button.on.k-o{background:var(--accs);color:var(--acc);border-color:var(--acc)}
+.qb button.on.k-m,.qb button.on.k-mm{background:var(--bads);color:var(--bad);border-color:var(--bad)}
+.qb button.ex{width:auto;padding:0 8px;font-size:13px;background:var(--accs);color:var(--acc);border-color:var(--acc)}
+@media (max-width:560px){.srow{grid-template-columns:38px 1fr 36px}.srow .qb{grid-column:1/-1;order:5;justify-content:space-between}.qb button{flex:1;width:auto}}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+.tbl td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr.click{cursor:pointer}
+.tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl td.name{white-space:normal;font-weight:600}
+.tbl .fin{font-weight:700;color:var(--acc)}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pill{display:inline-block;min-width:38px;text-align:center;padding:2px 8px;border-radius:8px;background:var(--accs);color:var(--acc);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:7px 12px;font-size:13px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--accs);color:var(--acc)}
+.list .it{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.list .it:first-child{border-top:0}
+.list .it .grow b{display:block}
+.resrow{display:grid;grid-template-columns:1fr 92px 60px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.resrow:first-child{border-top:0}
+.resrow input{text-align:center;padding:7px}
+.resrow .pv{text-align:right;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.resrow .pv.err{color:var(--bad)}
+.keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+.keygrid div{display:flex;align-items:center;gap:6px;font-size:13px}
+.keygrid b{min-width:30px}
+.keygrid input{padding:6px;text-align:right}
+.scalegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.scalegrid div{text-align:center;font-weight:700}
+.scalegrid select{padding:6px 4px;margin-top:4px;font-weight:400}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.wbar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.wbar span:first-child{background:var(--acc)}.wbar span:last-child{background:var(--good)}
+.stu{display:flex;gap:8px;align-items:center;padding:5px 0}
+.stu input{padding:7px 9px}
+#modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+#modal.hidden{display:none}
+#modal .sheet{background:var(--card);width:100%;max-width:620px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+@media (min-width:700px){#modal{align-items:center}#modal .sheet{border-radius:16px}}
+.sheet .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+#toast.show{opacity:1}
+.banner{background:var(--warns);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.welcome{max-width:520px;margin:40px auto;padding:0 16px}
+.welcome h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
+.choice{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:10px 0;font-weight:700}
+.choice small{display:block;font-weight:400;color:var(--mute);margin-top:3px}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+.entry{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
+.entry:first-child{border-top:0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header id="hdr" class="hidden">
+  <span class="brand">Notenbuch</span>
+  <select id="csel" data-f="csel" aria-label="Kurs wählen"></select>
+  <span id="status"><i></i><span>–</span></span>
+</header>
+<main id="main"><div class="empty">Lädt …</div></main>
+<nav id="tabs" class="hidden">
+  <button data-a="tab" data-t="stunde"><b>✎</b>Stunde</button>
+  <button data-a="tab" data-t="noten"><b>Σ</b>Noten</button>
+  <button data-a="tab" data-t="leist"><b>✓</b>Leistungen</button>
+  <button data-a="tab" data-t="buch"><b>▤</b>Klassenbuch</button>
+  <button data-a="tab" data-t="kurs"><b>⚙</b>Kurs</button>
+</nav>
+<div id="modal" class="hidden"></div>
+<div id="toast"></div>
+<input type="file" id="importFile" accept=".json,.txt,.pdf,application/json,text/plain,application/pdf" class="hidden">
+<script>
+"use strict";
+/* ---------- Grundlagen ---------- */
+const $=s=>document.querySelector(s);
+const rid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayISO=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const fmtDate=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}.${m}.${y.slice(2)}`};
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const wd=iso=>WD[new Date(iso+'T12:00').getDay()];
+const fmtNum=(x,d=1)=>x.toFixed(d).replace('.',',');
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* Notenpunkte 0–15 sind die interne Einheit. */
+const PLAB=['6','5-','5','5+','4-','4','4+','3-','3','3+','2-','2','2+','1-','1','1+'];
+const DEFKEY=[95,90,85,80,75,70,65,60,55,50,45,40,33,27,20]; // ab % für 15 … 1 Punkt(e)
+const DEFSCALE={pp:14,p:11,o:8,m:5,mm:2};
+const QBTN=[['pp','++'],['p','+'],['o','o'],['m','−'],['mm','−−']];
+const ATT_NEXT={'':'f',f:'e',e:'v',v:''};
+const ATT_LAB={'':'✓',f:'F',e:'E',v:'V'};
+
+/* Stadtteilschule Hamburg: neunstufige Skala E1 E2 E3 E4(=G1) G2 G3 G4 G5 G6 mit Tendenzen.
+   Stufe k = 0 (E1) … 24 (G6) in Dritteln; intern linear auf 15 … 0 abgebildet. */
+const EGN=s=>s<=4?'E'+s:'G'+(s-3);
+const egK=p=>Math.max(0,Math.min(24,Math.round((15-p)/0.625)));
+const egP=k=>15-k*0.625;
+const EGLAB=Array.from({length:25},(_,k)=>{const s=Math.round(k/3)+1,t=k-(s-1)*3;return EGN(s)+(t<0?'+':t>0?'-':'')});
+const egStep=p=>Math.round(egK(p)/3)+1;
+const DEFKEY_EG=[90,78,65,52,42,32,22,12]; // ab % für E1 … G5, darunter G6
+const DEFSCALE_EG={pp:egP(3),p:egP(6),o:egP(9),m:egP(12),mm:egP(15)}; // E2, E3, E4/G1, G2, G3
+/* Umrechnung lt. Hamburger Tabelle: E1 E2 E3 E4 G2 G3 G4 G5 G6 */
+const ABS={Gy:[1,2,3,4,5,6,6,6,6],MSA:[1,1,2,3,4,5,6,6,6],ESA:[1,1,1,1,2,3,4,5,6]};
+function gradeDec(p){return p>=1?(17-p)/3:6-p*(2/3)}
+function showAvg(p,sys){if(p==null||isNaN(p))return '–';if(sys==='eg')return EGLAB[egK(p)];return sys==='punkte'?fmtNum(p):fmtNum(gradeDec(p))}
+function showEntry(p,sys){if(p==null)return '–';if(sys==='eg')return EGLAB[egK(p)];if(Number.isInteger(p))return sys==='punkte'?String(p):PLAB[p];return showAvg(p,sys)}
+function finalLab(p,sys){if(p==null)return '–';if(sys==='eg'){const s=egStep(p);return s===4?'E4/G1':EGN(s)}const r=Math.max(0,Math.min(15,Math.round(p)));return sys==='punkte'?String(r).padStart(2,'0'):PLAB[r]}
+function absLab(p){if(p==null)return '';const i=egStep(p)-1;return `Gy ${ABS.Gy[i]} · MSA ${ABS.MSA[i]} · ESA ${ABS.ESA[i]}`}
+function scaleLab(p,sys){if(sys==='eg')return EGLAB[egK(p)];return sys==='punkte'?`${p} P`:PLAB[p]}
+function pctToPoints(v,key){for(let i=0;i<15;i++)if(v>=key[i])return 15-i;return 0}
+function pctToEG(v,key){for(let i=0;i<8;i++)if(v>=key[i])return egP(i*3);return egP(24)}
+function parseInput(raw,c){
+  let s=String(raw).trim().replace(',','.').replace(/[−–]/g,'-').replace(/\s+/g,'');
+  if(!s)return{empty:true};
+  if(s.endsWith('%')){const v=parseFloat(s);if(isNaN(v)||v<0||v>100)return{err:true};return{p:c.system==='eg'?pctToEG(v,c.keyEG):pctToPoints(v,c.key),pct:v}}
+  if(c.system==='eg'){const m=s.toUpperCase().replace('/G1','').match(/^([EG])([1-6])([+-]?)$/);if(!m)return{err:true};
+    let st=m[1]==='E'?+m[2]:+m[2]+3;if(m[1]==='E'&&st>4)return{err:true};
+    const k=(st-1)*3+(m[3]==='+'?-1:m[3]==='-'?1:0);if(k<0||k>24)return{err:true};return{p:egP(k)}}
+  if(c.system==='punkte'){if(!/^\d{1,2}(\.\d+)?$/.test(s))return{err:true};const v=parseFloat(s);if(v<0||v>15)return{err:true};return{p:v}}
+  let m=s.match(/^([1-6])([+-]?)$/);
+  if(m){const g=+m[1];if(g===6)return m[2]?{err:true}:{p:0};let p=17-3*g;if(m[2]==='+')p++;if(m[2]==='-')p--;return{p}}
+  if(/^[1-6](\.\d+)?$/.test(s)){const g=parseFloat(s);if(g<1||g>6)return{err:true};const p=g<=16/3?17-3*g:(6-g)*1.5;return{p:Math.round(p*100)/100}}
+  return{err:true};
+}
+function inputOf(p,c){if(p==null)return '';if(c.system==='eg')return EGLAB[egK(p)];if(c.system==='punkte')return String(p).replace('.',',');return Number.isInteger(p)?PLAB[p]:fmtNum(gradeDec(p),2)}
+
+/* ---------- Zustand ---------- */
+const S={mode:null,courses:[],cur:null,tab:'stunde',period:'all',sort:'name',lessonDate:todayISO(),assessId:null,
+  db:null,uidUser:null,saving:false,again:false,dirty:new Set(),metaDirty:false,deleted:new Set(),banner:''};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const cur=()=>S.courses.find(c=>c.id===S.cur)||null;
+
+function defaultHalf(){const d=new Date(),y=d.getFullYear(),m=d.getMonth()+1;return `${m>=8?y+1:y}-02-01`}
+function newCourse(name){return{id:'c'+rid(),name,system:'noten',wW:50,half:defaultHalf(),key:DEFKEY.slice(),keyEG:DEFKEY_EG.slice(),scale:{...DEFSCALE},students:[],assess:[],lessons:[],created:Date.now()}}
+function normalize(c){
+  const d=newCourse(c.name||'Kurs');
+  for(const k of Object.keys(d))if(c[k]==null)c[k]=d[k];
+  if(!Array.isArray(c.key)||c.key.length!==15)c.key=DEFKEY.slice();
+  if(!Array.isArray(c.keyEG)||c.keyEG.length!==8)c.keyEG=DEFKEY_EG.slice();
+  c.scale={...DEFSCALE,...c.scale};
+  c.lessons.forEach(l=>{l.att=l.att||{};l.oral=l.oral||{};l.notes=l.notes||{};l.topic=l.topic||'';l.hw=l.hw||''});
+  c.assess.forEach(a=>{a.res=a.res||{};a.weight=+a.weight||1});
+  return c;
+}
+
+/* ---------- Speicherung ---------- */
+async function initCloud(){
+  if(!window.claude||typeof claude.use!=='function')return false;
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db||!user)return false;
+  const id=await user.id();if(!id)return false;
+  S.db=db;S.uidUser=id;return true;
+}
+const cref=k=>S.db.doc(`data/users/${S.uidUser}/${k}`);
+async function loadAll(){
+  if(S.mode==='cloud'){
+    let ok=false;try{ok=await withTimeout(initCloud(),12000)}catch(e){}
+    if(!ok)throw new Error('cloud');
+    const m=await withTimeout(cref('meta').get(),12000);
+    const ids=m.exists?((m.data()||{}).courses||[]):[];
+    const docs=await withTimeout(Promise.all(ids.map(id=>cref(id).get())),15000);
+    S.courses=docs.filter(d=>d.exists).map(d=>normalize(clone(d.data())));
+  }else{
+    let ids=[];try{ids=JSON.parse(LS.get('nb_meta')||'{}').courses||[]}catch(e){}
+    S.courses=ids.map(id=>{try{return normalize(JSON.parse(LS.get('nb_'+id)))}catch(e){return null}}).filter(Boolean);
+  }
+  const last=LS.get('nb_cur');
+  S.cur=S.courses.some(c=>c.id===last)?last:(S.courses[0]?.id||null);
+}
+async function writeKey(key,obj){
+  if(S.mode==='cloud'){await withTimeout(cref(key).set(clone(obj)),15000);return}
+  if(!LS.set('nb_'+key,JSON.stringify(obj)))throw new Error('local');
+}
+async function removeKey(key){if(S.mode==='cloud')await withTimeout(cref(key).delete(),15000);else LS.del('nb_'+key)}
+function touch(c){S.dirty.add(c.id);schedule()}
+function touchMeta(){S.metaDirty=true;schedule()}
+let saveT=null;
+function schedule(){setStatus('pending');clearTimeout(saveT);saveT=setTimeout(flush,700)}
+async function flush(){
+  clearTimeout(saveT);
+  if(S.saving){S.again=true;return}
+  if(!S.dirty.size&&!S.metaDirty&&!S.deleted.size){setStatus('ok');return}
+  S.saving=true;setStatus('saving');let failed=false;
+  try{
+    for(const id of [...S.dirty]){const c=S.courses.find(x=>x.id===id);S.dirty.delete(id);
+      if(!c)continue;
+      try{const size=JSON.stringify(c).length;if(size>240000)S.banner=`„${c.name}“ wird sehr groß (${Math.round(size/1024)} KB). Bitte ein Backup exportieren und ggf. einen neuen Kurs fürs nächste Halbjahr anlegen.`;
+        await writeKey(id,c)}catch(e){S.dirty.add(id);failed=true}}
+    for(const id of [...S.deleted]){try{await removeKey(id);S.deleted.delete(id)}catch(e){failed=true}}
+    if(S.metaDirty){S.metaDirty=false;try{await writeKey('meta',{courses:S.courses.map(c=>c.id),app:'notenbuch'})}catch(e){S.metaDirty=true;failed=true}}
+  }finally{S.saving=false}
+  if(failed){setStatus('err');setTimeout(flush,5000)}else setStatus('ok');
+  if(S.again){S.again=false;flush()}
+}
+function setStatus(st){const el=$('#status');if(!el)return;el.className=st;
+  const where=S.mode==='cloud'?'Konto':'Gerät';
+  el.title=`Speicherort: ${S.mode==='cloud'?'Claude-Konto (privat)':'dieses Gerät'}`;
+  el.querySelector('span').textContent={ok:'Gespeichert',pending:'…',saving:'Speichert …',err:'Fehler – neuer Versuch'}[st]||''}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
+window.addEventListener('pagehide',()=>flush());
+
+/* ---------- Berechnung ---------- */
+function inPeriod(c,date){if(S.period==='all')return true;const h2=date>=c.half;return S.period==='h2'?h2:!h2}
+function stats(c,sid,until){
+  let ws=0,wn=0,wc=0,os=0,on=0,oc=0;const ab={f:0,e:0,v:0};
+  for(const a of c.assess){if(!inPeriod(c,a.date)||(until&&a.date>until))continue;const p=a.res[sid];if(p==null)continue;const w=+a.weight||1;
+    if(a.cat==='s'){ws+=p*w;wn+=w;wc++}else{os+=p*w;on+=w;oc++}}
+  for(const l of c.lessons){if(!inPeriod(c,l.date)||(until&&l.date>until))continue;const p=l.oral[sid];if(p!=null){os+=p;on+=1;oc++}const t=l.att[sid];if(t)ab[t]++}
+  const W=wn?ws/wn:null,O=on?os/on:null,f=c.wW/100;let T=null;
+  if(W!=null&&O!=null)T=f*W+(1-f)*O;else if(W!=null&&f>0)T=W;else if(O!=null&&f<1)T=O;
+  const partial=(W==null&&f>0)||(O==null&&f<1);
+  return{W,O,T,wc,oc,ab,partial:partial&&T!=null};
+}
+function lessonFor(c,date,create){let l=c.lessons.find(x=>x.date===date);
+  if(!l&&create){l={id:'l'+rid(),date,topic:'',hw:'',att:{},oral:{},notes:{}};c.lessons.push(l);c.lessons.sort((a,b)=>a.date<b.date?-1:1)}
+  return l}
+function lessonEmpty(l){return !l.topic&&!l.hw&&!Object.keys(l.att).length&&!Object.keys(l.oral).length&&!Object.keys(l.notes).length}
+function pruneLessons(c){const n=c.lessons.length;c.lessons=c.lessons.filter(l=>!lessonEmpty(l));if(c.lessons.length!==n)touch(c)}
+const activeStudents=c=>c.students.slice().sort((a,b)=>a.name.localeCompare(b.name,'de'));
+
+/* ---------- UI-Helfer ---------- */
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),1800)}
+let modalResolve=null;
+function openModal(html){const m=$('#modal');m.innerHTML=`<div class="sheet">${html}</div>`;m.classList.remove('hidden');const f=m.querySelector('[autofocus]');if(f)setTimeout(()=>f.focus(),50)}
+function closeModal(v){$('#modal').classList.add('hidden');$('#modal').innerHTML='';if(modalResolve){const r=modalResolve;modalResolve=null;r(v)}}
+function ask(title,text,buttons){return new Promise(res=>{modalResolve=res;
+  openModal(`<h3>${esc(title)}</h3><p class="mute">${text}</p><div class="acts">${buttons.map(b=>`<button class="btn ${b.cls||''}" data-a="mres" data-v="${b.v}">${esc(b.t)}</button>`).join('')}</div>`)})}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal(null)});
+
+/* ---------- Rendern ---------- */
+function render(){
+  $('#hdr').classList.remove('hidden');$('#tabs').classList.remove('hidden');
+  const sel=$('#csel');
+  sel.innerHTML=S.courses.map(c=>`<option value="${c.id}" ${c.id===S.cur?'selected':''}>${esc(c.name)}</option>`).join('')+`<option value="__new">＋ Neuer Kurs …</option>`;
+  if(!S.courses.length)sel.value='__new';
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+  setStatus(S.saving?'saving':(S.dirty.size||S.metaDirty)?'pending':'ok');
+  const c=cur();let h=S.banner?`<div class="banner">${esc(S.banner)}</div>`:'';
+  if(!c){h+=`<div class="welcome"><h2>Willkommen</h2><p class="mute">Lege deinen ersten Kurs an – z. B. „6c Englisch“ oder „Bio 12a“.</p><button class="btn pri" data-a="newcourse">Kurs anlegen</button>
+    <div class="card" style="margin-top:22px"><h3>Bisherige Daten übernehmen</h3><p class="small mute" style="margin-top:0">Im bisherigen Notenbuch (in Claude): <b>Kurs → Backup</b> → Textdatei oder PDF sichern. Dann hier importieren – oder den Backup-Text einfügen.</p>
+    <div class="row"><button class="btn sm pri" data-a="import">Backup-Datei wählen</button><button class="btn sm" data-a="pasteimport">Backup-Text einfügen</button></div></div>
+    <p class="small mute">Alle Daten bleiben auf diesem Gerät. Exportiere regelmäßig ein Backup.</p></div>`;
+    $('#main').innerHTML=h;return}
+  if(!c.students.length&&S.tab!=='kurs'){h+=`<div class="card empty">Noch keine Schüler:innen in „${esc(c.name)}“.<br><br><button class="btn pri" data-a="tab" data-t="kurs">Namen eintragen</button></div>`;$('#main').innerHTML=h;return}
+  h+=({stunde:vStunde,noten:vNoten,leist:vLeist,buch:vBuch,kurs:vKurs})[S.tab](c);
+  $('#main').innerHTML=h;
+}
+function periodSeg(){return `<div class="seg">${[['all','Schuljahr'],['h1','1. Hj.'],['h2','2. Hj.']].map(([k,t])=>`<button data-a="period" data-p="${k}" class="${S.period===k?'on':''}">${t}</button>`).join('')}</div>`}
+
+/* Stunde: Klassenbuch + Schnellbewertung */
+function vStunde(c){
+  const L=lessonFor(c,S.lessonDate,false)||{topic:'',hw:'',att:{},oral:{},notes:{}};
+  const st=activeStudents(c);
+  const absent=st.filter(s=>L.att[s.id]==='f'||L.att[s.id]==='e').length;
+  const rated=st.filter(s=>L.oral[s.id]!=null).length;
+  let h=`<div class="card"><div class="lhead"><button class="ic" data-a="day" data-d="-1" aria-label="Vorheriger Tag">‹</button>
+    <input type="date" data-f="ldate" value="${S.lessonDate}"><button class="ic" data-a="day" data-d="1" aria-label="Nächster Tag">›</button></div>
+    <div class="small mute" style="text-align:center;margin-top:4px">${wd(S.lessonDate)}, ${fmtDate(S.lessonDate)}${S.lessonDate===todayISO()?' · heute':''}</div>
+    <label class="f">Stundenthema</label><input type="text" data-f="ltopic" value="${esc(L.topic)}" placeholder="z. B. Simple past – irregular verbs">
+    <label class="f">Hausaufgaben</label><input type="text" data-f="lhw" value="${esc(L.hw)}" placeholder="z. B. WB S. 34, Nr. 2">
+    <div class="chips"><span class="chip">${st.length-absent} / ${st.length} anwesend</span><span class="chip good">${rated} mündlich bewertet</span></div></div>`;
+  h+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h3 style="margin:0">Schnellbewertung</h3>
+    <span class="small mute">${QBTN.map(([k,t])=>`${t}=${scaleLab(c.scale[k],c.system)}`).join(' · ')}</span></div>`;
+  for(const s of st){
+    const a=L.att[s.id]||'',p=L.oral[s.id],sx=stats(c,s.id),hasNote=!!L.notes[s.id];
+    const match=QBTN.find(([k])=>c.scale[k]===p);
+    h+=`<div class="srow ${a==='f'||a==='e'?'abs':''}">
+      <button class="att ${a}" data-a="att" data-s="${s.id}" title="Anwesenheit: ✓ → F (fehlt) → E (entschuldigt) → V (verspätet)">${ATT_LAB[a]}</button>
+      <div class="sname"><span>${esc(s.name)}</span><small>mündl. Ø ${showAvg(sx.O,c.system)} (${sx.oc}×)${hasNote?' · Notiz':''}</small></div>
+      <div class="qb">${QBTN.map(([k,t])=>`<button class="k-${k} ${p!=null&&c.scale[k]===p?'on':''}" data-a="q" data-s="${s.id}" data-k="${k}">${t}</button>`).join('')}${p!=null&&!match?`<button class="ex on" data-a="snote" data-s="${s.id}">${showEntry(p,c.system)}</button>`:''}</div>
+      <button class="ic ${hasNote?'on':''}" data-a="snote" data-s="${s.id}" title="Genaue Note / Notiz">✎</button></div>`;
+  }
+  return h+`</div><p class="small mute">Tippe die Bewertung direkt nach der Stunde an – erneut tippen entfernt sie. ✎ für eine genaue Note oder eine Notiz.</p>`;
+}
+
+/* Notenübersicht */
+function vNoten(c){
+  const st=activeStudents(c).map(s=>({s,x:stats(c,s.id)}));
+  const key={name:a=>a.s.name,W:a=>a.x.W,O:a=>a.x.O,T:a=>a.x.T}[S.sort]||(a=>a.s.name);
+  if(S.sort!=='name')st.sort((a,b)=>(key(b)??-1)-(key(a)??-1));
+  const sysLab=c.system==='punkte'?'Punkte':'Note';const sysName={noten:'Noten 1–6',punkte:'Notenpunkte 15–0',eg:'E/G-Noten (E1–G6)'}[c.system];
+  const lb=LS.get('nb_lastBackup'),age=lb?dnum(todayISO())-dnum(lb):999;
+  let h=(age>14&&S.courses.some(x=>x.students.length))?`<div class="banner">${lb?`Dein letztes Backup ist ${Math.round(age)} Tage alt.`:'Du hast noch kein Backup.'} Die Daten liegen nur auf diesem Gerät. <button class="btn sm" data-a="backup" style="margin-left:6px">Backup jetzt</button></div>`:'';
+  h+=`<div class="row" style="justify-content:space-between;margin-bottom:10px">${periodSeg()}<div class="row"><button class="btn sm" data-a="chartpdf">Verlauf PDF</button><button class="btn sm" data-a="csv">CSV</button></div></div>
+  <div class="card"><div class="small mute" style="margin-bottom:8px">Schriftlich ${c.wW} % · Mündlich ${100-c.wW} % · ${sysName}${c.system==='eg'?' · E4 = G1':''}</div><div class="scroll"><table class="tbl"><thead><tr>
+  <th data-a="sort" data-k="name">Name${S.sort==='name'?' ▾':''}</th><th class="num" data-a="sort" data-k="W">Schriftl.${S.sort==='W'?' ▾':''}</th><th class="num" data-a="sort" data-k="O">Mündl.${S.sort==='O'?' ▾':''}</th><th class="num" data-a="sort" data-k="T">Gesamt${S.sort==='T'?' ▾':''}</th><th class="num">${sysLab}</th><th class="num">Fehl.</th></tr></thead><tbody>`;
+  for(const {s,x} of st){
+    h+=`<tr class="click" data-a="student" data-s="${s.id}"><td class="name">${esc(s.name)}</td>
+    <td class="num">${showAvg(x.W,c.system)} <span class="mute small">(${x.wc})</span></td>
+    <td class="num">${showAvg(x.O,c.system)} <span class="mute small">(${x.oc})</span></td>
+    <td class="num">${showAvg(x.T,c.system)}${x.partial?' <span title="Ein Bereich fehlt noch" style="color:var(--warn)">*</span>':''}</td>
+    <td class="num"><span class="pill">${finalLab(x.T,c.system)}</span></td>
+    <td class="num">${x.ab.f+x.ab.e}${x.ab.f?` <span class="small" style="color:var(--bad)">(${x.ab.f} u)</span>`:''}</td></tr>`;
+  }
+  h+=`</tbody></table></div><p class="small mute">* nur ein Bereich (schriftlich oder mündlich) vorhanden – die Gesamtnote ist vorläufig. Fehl. = Fehlstunden, u = unentschuldigt. Tippe auf einen Namen für Details.</p></div>`;
+  const avgs=st.map(a=>a.x.T).filter(v=>v!=null);
+  if(avgs.length)h+=`<div class="card small">Kursdurchschnitt: <b>${showAvg(avgs.reduce((a,b)=>a+b,0)/avgs.length,c.system)}</b> · ${c.assess.filter(a=>a.cat==='s'&&inPeriod(c,a.date)).length} schriftliche Leistungen · ${c.lessons.filter(l=>inPeriod(c,l.date)).length} erfasste Stunden</div>`;
+  return h;
+}
+
+/* Leistungen (Klassenarbeiten, Tests, Referate …) */
+function vLeist(c){
+  if(S.assessId){const a=c.assess.find(x=>x.id===S.assessId);if(a)return vAssess(c,a);S.assessId=null}
+  const list=c.assess.slice().sort((a,b)=>a.date<b.date?1:-1);
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Leistungen</h2><button class="btn pri" data-a="newassess">＋ Neu</button></div><div class="card list">`;
+  if(!list.length)h+=`<div class="empty">Noch keine Klassenarbeit, kein Test, kein Referat.<br>Mündliche Stundenbewertungen laufen automatisch über „Stunde“.</div>`;
+  for(const a of list){const vals=Object.values(a.res).filter(v=>v!=null);const avg=vals.length?vals.reduce((x,y)=>x+y,0)/vals.length:null;
+    h+=`<div class="it" data-a="openassess" data-id="${a.id}"><div class="grow"><b>${esc(a.title||'Ohne Titel')}</b><span class="small mute">${fmtDate(a.date)} · ${a.cat==='s'?'schriftlich':'mündlich/sonstig'} · Gewicht ${String(a.weight).replace('.',',')} · ${vals.length}/${c.students.length} eingetragen</span></div><span class="pill">${showAvg(avg,c.system)}</span></div>`}
+  return h+`</div><p class="small mute">Gewicht = Gewicht innerhalb des Bereichs (z. B. Klassenarbeit 2, Vokabeltest 1). Eine Stundenbewertung zählt im Mündlichen mit Gewicht 1.</p>`;
+}
+function vAssess(c,a){
+  const fmt={punkte:'Punkte 0–15 (z. B. 11) oder Prozent (z. B. 73%)',noten:'Note (z. B. 2-, 3+, 2,5) oder Prozent (z. B. 73%)',eg:'E/G-Note (z. B. E2, E3-, G1, G3+) oder Prozent (z. B. 73%)'}[c.system];
+  let h=`<div class="row" style="margin-bottom:10px"><button class="btn sm" data-a="closeassess">‹ Zurück</button><span class="grow"></span><button class="btn sm dang" data-a="delassess">Löschen</button></div>
+  <div class="card"><label class="f" style="margin-top:0">Titel</label><input type="text" data-f="aTitle" value="${esc(a.title)}" placeholder="z. B. 2. Klassenarbeit">
+  <div class="row" style="align-items:flex-end"><div class="grow"><label class="f">Datum</label><input type="date" data-f="aDate" value="${a.date}"></div>
+  <div class="grow"><label class="f">Bereich</label><select data-f="aCat"><option value="s" ${a.cat==='s'?'selected':''}>schriftlich</option><option value="m" ${a.cat==='m'?'selected':''}>mündlich / sonstig</option></select></div>
+  <div style="width:90px"><label class="f">Gewicht</label><input type="number" min="0.5" step="0.5" data-f="aWeight" value="${a.weight}"></div></div></div>
+  <div class="card"><div class="small mute" style="margin-bottom:6px">Eingabe: ${fmt}. Prozentwerte werden über den Notenschlüssel des Kurses umgerechnet.</div>`;
+  for(const s of activeStudents(c)){const p=a.res[s.id];
+    h+=`<div class="resrow"><span>${esc(s.name)}</span><input type="text" inputmode="text" data-f="res" data-s="${s.id}" value="${esc(inputOf(p,c))}" autocomplete="off"><span class="pv" id="pv-${s.id}">${p!=null?showEntry(p,c.system):''}</span></div>`}
+  return h+`</div>`;
+}
+
+/* Klassenbuch */
+function vBuch(c){
+  const names=Object.fromEntries(c.students.map(s=>[s.id,s.name]));
+  const list=c.lessons.filter(l=>inPeriod(c,l.date)).slice().sort((a,b)=>a.date<b.date?1:-1);
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:10px">${periodSeg()}<button class="btn sm" data-a="csvbuch">CSV-Export</button></div><div class="card list">`;
+  if(!list.length)h+=`<div class="empty">Noch keine Stunden erfasst.</div>`;
+  for(const l of list){
+    const by=t=>Object.entries(l.att).filter(([,v])=>v===t).map(([k])=>names[k]).filter(Boolean);
+    const f=by('f'),e=by('e'),v=by('v'),n=Object.keys(l.oral).length;
+    h+=`<div class="it" data-a="openlesson" data-d="${l.date}"><div class="grow"><b>${wd(l.date)}, ${fmtDate(l.date)} – ${esc(l.topic||'ohne Thema')}</b>
+    ${l.hw?`<span class="small">HA: ${esc(l.hw)}</span><br>`:''}<span class="small mute">${f.length?`<span style="color:var(--bad)">fehlt: ${esc(f.join(', '))}</span> · `:''}${e.length?`entsch.: ${esc(e.join(', '))} · `:''}${v.length?`verspätet: ${esc(v.join(', '))} · `:''}${n} mündl. Bewertungen</span></div><span class="mute">›</span></div>`}
+  return h+`</div>`;
+}
+
+/* Kurs-Einstellungen */
+function vKurs(c){
+  const sys=c.system,w=c.wW;
+  const vals=sys==='eg'?Array.from({length:25},(_,k)=>egP(k)):Array.from({length:16},(_,i)=>15-i);const opts=sel=>vals.map(p=>`<option value="${p}" ${p===sel?'selected':''}>${scaleLab(p,sys)}</option>`).join('');
+  let h=`<div class="card"><h3>Kurs</h3><label class="f" style="margin-top:0">Name</label><input type="text" data-f="cname" value="${esc(c.name)}">
+  <label class="f">Notensystem</label><div class="seg"><button data-a="sys" data-v="noten" class="${sys==='noten'?'on':''}">Noten 1–6</button><button data-a="sys" data-v="eg" class="${sys==='eg'?'on':''}">E/G-Noten</button><button data-a="sys" data-v="punkte" class="${sys==='punkte'?'on':''}">Punkte 15–0</button></div>${sys==='eg'?'<div class="small mute" style="margin-top:6px">Stadtteilschule: E1 E2 E3 E4/G1 G2 G3 G4 G5 G6 mit Tendenzen. Gesamtnoten werden zusätzlich in Gy-, MSA- und ESA-Noten umgerechnet.</div>':''}
+  <label class="f">Gewichtung</label><div class="row"><b style="color:var(--acc)">Schriftlich <span id="wW">${w}</span> %</b><span class="grow"></span><b style="color:var(--good)">Mündlich <span id="wO">${100-w}</span> %</b></div>
+  <div class="wbar"><span id="wbW" style="width:${w}%"></span><span id="wbO" style="width:${100-w}%"></span></div>
+  <input type="range" min="0" max="100" step="5" value="${w}" data-f="cw">
+  <div class="small ${w<40||w>60?'':'mute'}" id="wHint" style="${w<40||w>60?'color:var(--warn)':''}">${w<40||w>60?'Außerhalb des üblichen Rahmens 40–60 %.':'Üblicher Rahmen: 40–60 % schriftlich.'}</div>
+  <label class="f">Beginn 2. Halbjahr</label><input type="date" data-f="chalf" value="${c.half}"></div>
+
+  <div class="card"><h3>Schnellbewertung</h3><p class="small mute" style="margin-top:0">Welche Note bedeutet welcher Knopf?</p><div class="scalegrid">
+  ${QBTN.map(([k,t])=>`<div>${t}<select data-f="scale" data-k="${k}">${opts(c.scale[k])}</select></div>`).join('')}</div></div>
+
+  ${sys==='eg'?`<div class="card"><h3>Notenschlüssel (Prozent → E/G-Note)</h3><p class="small mute" style="margin-top:0">Gilt, wenn du bei Leistungen Prozent eingibst. Die Voreinstellung ist nur ein Startwert – trag den Schlüssel eurer Schule/Fachschaft ein. Unter der letzten Schwelle: G6.</p><div class="keygrid">
+  ${c.keyEG.map((v,i)=>`<div><b>${i===3?'E4/G1':EGN(i+1)}</b> ab <input type="number" min="0" max="100" step="0.5" data-f="keyeg" data-i="${i}" value="${v}"> %</div>`).join('')}</div></div>`:`<div class="card"><h3>Notenschlüssel (Prozent → ${sys==='punkte'?'Punkte':'Note'})</h3><p class="small mute" style="margin-top:0">Gilt, wenn du bei Leistungen Prozent eingibst. Voreinstellung: Abitur-Schlüssel (KMK).</p><div class="keygrid">
+  ${c.key.map((v,i)=>`<div><b>${scaleLab(15-i,sys)}</b> ab <input type="number" min="0" max="100" step="0.5" data-f="key" data-i="${i}" value="${v}"> %</div>`).join('')}</div>
+  <div class="row" style="margin-top:10px"><button class="btn sm" data-a="keyreset">Abitur-Schlüssel</button><button class="btn sm" data-a="keysimple">Schlüssel 1–6 (87/73/59/45/18 %)</button></div></div>`}
+
+  <div class="card"><h3>Schüler:innen (${c.students.length})</h3>
+  ${activeStudents(c).map(s=>`<div class="stu"><input type="text" data-f="sname" data-s="${s.id}" value="${esc(s.name)}"><button class="ic" data-a="delstudent" data-s="${s.id}" aria-label="Entfernen">✕</button></div>`).join('')}
+  <label class="f">Neue Namen hinzufügen – einer pro Zeile (auch aus einer Liste einfügbar)</label><textarea id="newNames" placeholder="Anna B.&#10;Ben K.&#10;…"></textarea>
+  <div class="row" style="margin-top:8px"><button class="btn pri" data-a="addstudents">Hinzufügen</button></div></div>
+
+  <div class="card"><h3>Daten &amp; Sicherung</h3>
+  <p class="small mute" style="margin-top:0">Deine Daten liegen <b>nur auf diesem Gerät</b> – nichts geht ins Internet. ${backupAgeText()} Andere Geräte gleichst du über Backup und Import ab.</p>
+  <div class="row"><button class="btn sm" data-a="csv">Notenliste CSV</button><button class="btn sm" data-a="csvbuch">Klassenbuch CSV</button><button class="btn sm" data-a="backup">Backup (alle Kurse)</button><button class="btn sm" data-a="import">Backup-Datei importieren</button><button class="btn sm" data-a="pasteimport">Backup-Text einfügen</button></div></div>
+
+  <div class="card"><h3>Als App öffnen</h3><p class="small mute" style="margin:0">${isStandalone()?'Läuft bereits als App. ✓':'iPhone/iPad: in Safari → Teilen → „Zum Home-Bildschirm“. Android und Computer (Chrome/Edge): „Installieren“ – unten oder im Browsermenü.'}</p>${S.installEvt?'<div class="row" style="margin-top:8px"><button class="btn sm pri" data-a="install">Jetzt installieren</button></div>':''}</div>
+
+  <div class="row" style="margin-bottom:20px"><button class="btn" data-a="newcourse">＋ Weiteren Kurs anlegen</button><span class="grow"></span><button class="btn dang" data-a="delcourse">Kurs löschen</button></div>`;
+  return h;
+}
+
+/* ---------- Modals ---------- */
+function studentModal(c,sid){
+  const s=c.students.find(x=>x.id===sid);if(!s)return;const x=stats(c,sid),sys=c.system;
+  const ent=[];
+  c.assess.forEach(a=>{if(a.res[sid]!=null&&inPeriod(c,a.date))ent.push({d:a.date,t:`${a.title||'Leistung'} <span class="mute small">(${a.cat==='s'?'schriftl.':'mündl.'}, ×${String(a.weight).replace('.',',')})</span>`,v:showEntry(a.res[sid],sys)})});
+  c.lessons.forEach(l=>{if(!inPeriod(c,l.date))return;const p=l.oral[sid],n=l.notes[sid],a=l.att[sid];
+    if(p!=null||n||a)ent.push({d:l.date,t:`Stunde${l.topic?': '+esc(l.topic):''}${a?` <span class="chip ${a==='f'?'bad':a==='e'?'warn':''}">${{f:'fehlt',e:'entschuldigt',v:'verspätet'}[a]}</span>`:''}${n?`<br><span class="small mute">„${esc(n)}“</span>`:''}`,v:p!=null?showEntry(p,sys):'',del:p!=null?l.id:null})});
+  ent.sort((a,b)=>a.d<b.d?1:-1);
+  openModal(`<div class="row"><h3 class="grow" style="margin:0">${esc(s.name)}</h3><button class="ic" data-a="mclose">✕</button></div>
+  <div class="chips" style="margin:10px 0 12px"><span class="chip">Schriftl. ${showAvg(x.W,sys)}</span><span class="chip good">Mündl. ${showAvg(x.O,sys)}</span><span class="chip">Gesamt ${showAvg(x.T,sys)} → ${finalLab(x.T,sys)}</span>${sys==='eg'&&x.T!=null?`<span class="chip">≙ ${absLab(x.T)}</span>`:''}<span class="chip bad">Fehlstunden ${x.ab.f+x.ab.e} (${x.ab.f} unentsch.)</span>${x.ab.v?`<span class="chip warn">${x.ab.v}× verspätet</span>`:''}</div>
+  ${chartSVG(c,sid)}
+  <div class="row" style="justify-content:flex-end;margin:4px 0 8px"><button class="btn sm" data-a="dochartpdf" data-s="${sid}">Verlauf als PDF</button></div>
+  ${ent.length?ent.map(e=>`<div class="entry"><span class="small mute" style="width:62px">${fmtDate(e.d)}</span><span class="grow">${e.t}</span><b>${e.v}</b>${e.del?`<button class="ic" style="width:30px;height:30px" data-a="deloral" data-l="${e.del}" data-s="${sid}" aria-label="Bewertung löschen">✕</button>`:''}</div>`).join(''):'<div class="empty">Noch keine Einträge im gewählten Zeitraum.</div>'}`);
+}
+function noteModal(c,sid){
+  const s=c.students.find(x=>x.id===sid);const L=lessonFor(c,S.lessonDate,false);const p=L?L.oral[sid]:null;const n=L?L.notes[sid]||'':'';
+  openModal(`<h3>${esc(s.name)} · ${fmtDate(S.lessonDate)}</h3>
+  <label class="f">Genaue mündliche Note für diese Stunde (${{punkte:'0–15',noten:'z. B. 2-, 1+, 3',eg:'z. B. E2, E3-, G2+'}[c.system]})</label><input type="text" id="mOral" value="${esc(inputOf(p,c))}" autocomplete="off">
+  <label class="f">Notiz (z. B. „sehr gutes Referat“, „HA fehlt“)</label><textarea id="mNote" autofocus>${esc(n)}</textarea>
+  <div class="acts"><button class="btn" data-a="mclose">Abbrechen</button><button class="btn pri" data-a="savenote" data-s="${sid}">Speichern</button></div>`);
+}
+function copyModal(title,text){
+  openModal(`<h3>${esc(title)}</h3><p class="small mute">Download ist hier nicht verfügbar. Kopiere den Inhalt und füge ihn in eine Datei bzw. in Excel ein.</p><textarea id="cpy" style="min-height:220px;font-family:ui-monospace,monospace;font-size:12px">${esc(text)}</textarea>
+  <div class="acts"><button class="btn" data-a="mclose">Schließen</button><button class="btn pri" data-a="copy">Kopieren</button></div>`);
+}
+
+/* ---------- Export / Import ---------- */
+const csvCell=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const csvJoin=rows=>'﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
+const fnSafe=s=>s.replace(/[^\wäöüÄÖÜß\- ]+/g,'').trim().replace(/\s+/g,'_')||'Kurs';
+function csvNoten(c){
+  const sys=c.system,as=c.assess.filter(a=>inPeriod(c,a.date)).sort((a,b)=>a.date<b.date?-1:1);
+  const rows=[['Name','Schriftlich Ø','Anz. schriftl.','Mündlich Ø','Anz. mündl.','Gesamt Ø',sys==='punkte'?'Punkte':'Note','Fehlstunden','davon unentsch.','Verspätet',...(sys==='eg'?['Gy-Note','MSA-Note','ESA-Note']:[]),...as.map(a=>`${a.title} (${fmtDate(a.date)})`)]];
+  for(const s of activeStudents(c)){const x=stats(c,s.id);
+    rows.push([s.name,showAvg(x.W,sys),x.wc,showAvg(x.O,sys),x.oc,showAvg(x.T,sys),finalLab(x.T,sys),x.ab.f+x.ab.e,x.ab.f,x.ab.v,...(sys==='eg'?(x.T==null?['','','']:[ABS.Gy[egStep(x.T)-1],ABS.MSA[egStep(x.T)-1],ABS.ESA[egStep(x.T)-1]]):[]),...as.map(a=>a.res[s.id]!=null?showEntry(a.res[s.id],sys):'')])}
+  rows.push([]);rows.push([`Gewichtung: schriftlich ${c.wW} %, mündlich ${100-c.wW} %`]);
+  return csvJoin(rows);
+}
+function csvBuch(c){
+  const names=Object.fromEntries(c.students.map(s=>[s.id,s.name]));
+  const rows=[['Datum','Tag','Thema','Hausaufgaben','Fehlt (unentsch.)','Entschuldigt','Verspätet']];
+  c.lessons.filter(l=>inPeriod(c,l.date)).forEach(l=>{const by=t=>Object.entries(l.att).filter(([,v])=>v===t).map(([k])=>names[k]).filter(Boolean).join(', ');
+    rows.push([fmtDate(l.date),wd(l.date),l.topic,l.hw,by('f'),by('e'),by('v')])});
+  return csvJoin(rows);
+}
+function offerFile(name,text){return saveFile(name,text)}
+async function handleImport(file){
+  toast('Datei wird gelesen …');let data=null;try{data=await extractBackup(file)}catch(e){}
+  await importData(data);
+}
+async function importData(data){
+  if(!data){await ask('Kein Backup gefunden','In dieser Datei steckt kein lesbares Notenbuch-Backup. Funktionieren: JSON-, Text- oder PDF-Backups aus dem Notenbuch – oder eine Text-/PDF-Datei, in die der Backup-Text kopiert wurde.',[{t:'OK',v:'',cls:'pri'}]);return}
+  const list=Array.isArray(data)?data:data&&data.courses;
+  if(!Array.isArray(list)||!list.every(c=>c&&c.id&&Array.isArray(c.students))){toast('Kein Notenbuch-Backup');return}
+  const v=await ask('Backup importieren',`${list.length} Kurs(e) im Backup. Sollen sie zu deinen Kursen hinzugefügt werden (gleiche Kurse werden aktualisiert) oder alles ersetzen?`,[{t:'Abbrechen',v:''},{t:'Alles ersetzen',v:'rep',cls:'dang'},{t:'Hinzufügen',v:'add',cls:'pri'}]);
+  if(!v)return;
+  const inc=list.map(c=>normalize(clone(c)));
+  if(v==='rep'){S.courses.forEach(c=>{if(!inc.some(x=>x.id===c.id))S.deleted.add(c.id)});S.courses=inc}
+  else inc.forEach(c=>{const i=S.courses.findIndex(x=>x.id===c.id);if(i>=0)S.courses[i]=c;else S.courses.push(c)});
+  inc.forEach(touch);touchMeta();S.cur=inc[0]?.id||S.cur;LS.set('nb_cur',S.cur);render();toast('Import abgeschlossen');
+}
+$('#importFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)handleImport(f)});
+
+/* ---------- Diagramme ---------- */
+const MON=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+const PERLAB={all:'Schuljahr',h1:'1. Halbjahr',h2:'2. Halbjahr'};
+const dnum=iso=>Date.parse(iso+'T12:00:00Z')/864e5;
+function yTicks(sys){
+  if(sys==='punkte')return [15,12,9,6,3,0].map(p=>({p,lab:String(p)}));
+  if(sys==='eg')return Array.from({length:9},(_,i)=>({p:egP(i*3),lab:i===3?'E4/G1':EGN(i+1)}));
+  return [1,2,3,4,5,6].map(g=>({p:g===6?0:17-3*g,lab:String(g)}));
+}
+function series(c,sid){
+  const pts=[];
+  c.assess.forEach(a=>{const p=a.res[sid];if(p!=null&&inPeriod(c,a.date))pts.push({d:a.date,p,k:a.cat==='s'?'s':'m',t:a.title||'Leistung',w:a.weight})});
+  c.lessons.forEach(l=>{const p=l.oral[sid];if(p!=null&&inPeriod(c,l.date))pts.push({d:l.date,p,k:'o',t:l.topic||'Stunde'})});
+  pts.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  const run=[...new Set(pts.map(x=>x.d))].map(d=>({d,p:stats(c,sid,d).T})).filter(r=>r.p!=null);
+  return{pts,run};
+}
+function courseRun(c){
+  const ds=new Set();c.assess.forEach(a=>{if(inPeriod(c,a.date))ds.add(a.date)});c.lessons.forEach(l=>{if(inPeriod(c,l.date)&&Object.keys(l.oral).length)ds.add(l.date)});
+  return [...ds].sort().map(d=>{const v=c.students.map(s=>stats(c,s.id,d).T).filter(x=>x!=null);return{d,p:v.length?v.reduce((a,b)=>a+b,0)/v.length:null}}).filter(r=>r.p!=null);
+}
+/* Geometrie in einem Rechteck (x,y,w,h); Renderer für SVG und PDF nutzen sie gemeinsam */
+function chartGeo(data,sys,X,Y,W,H,padL,padB){
+  const x0=X+padL,x1=X+W,y0=Y,y1=Y+H-padB,yy=p=>y0+(15-p)/15*(y1-y0);
+  const g={x0,x1,y0,y1,grid:yTicks(sys).map(t=>({y:yy(t.p),lab:t.lab})),xt:[],run:[],pts:[],empty:false};
+  const ds=[...data.pts.map(p=>p.d),...data.run.map(r=>r.d)].sort();
+  if(!ds.length){g.empty=true;return g}
+  let t0=dnum(ds[0]),t1=dnum(ds[ds.length-1]);if(t1-t0<14){const m=(t0+t1)/2;t0=m-7;t1=m+7}
+  const inner=(x1-x0)*0.04,xx=d=>x0+inner+(dnum(d)-t0)/(t1-t0)*(x1-x0-2*inner);
+  const start=new Date((t0)*864e5),months=[];let mY=start.getUTCFullYear(),mM=start.getUTCMonth()+1;
+  for(let i=0;i<24;i++){if(mM>11){mM=0;mY++}const iso=`${mY}-${String(mM+1).padStart(2,'0')}-01`;if(dnum(iso)>t1)break;months.push({iso,lab:`${MON[mM]} ${String(mY).slice(2)}`});mM++}
+  const step=Math.ceil(months.length/8)||1;g.xt=months.filter((_,i)=>i%step===0).map(m=>({x:xx(m.iso),lab:m.lab}));
+  g.run=data.run.map(r=>[xx(r.d),yy(r.p)]);
+  // gleiche Tage leicht auffächern
+  const seen={};g.pts=data.pts.map(p=>{const key=p.d+p.k;const n=seen[key]=(seen[key]||0)+1;return{x:xx(p.d)+(n-1)*(W*0.004),y:yy(p.p),k:p.k}});
+  return g;
+}
+function chartSVG(c,sid){
+  const data=series(c,sid);if(!data.pts.length)return '';
+  const W=600,H=260,g=chartGeo(data,c.system,0,10,W,H-10,62,30);
+  let h=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;margin:4px 0" role="img" aria-label="Notenverlauf">`;
+  g.grid.forEach(t=>{h+=`<line x1="${g.x0}" x2="${g.x1}" y1="${t.y}" y2="${t.y}" style="stroke:var(--line)"/><text x="${g.x0-8}" y="${t.y+6}" text-anchor="end" style="fill:var(--mute);font-size:17px">${t.lab}</text>`});
+  g.xt.forEach(t=>{h+=`<text x="${t.x}" y="${H-6}" text-anchor="middle" style="fill:var(--mute);font-size:17px">${t.lab}</text>`});
+  if(g.run.length>1)h+=`<polyline points="${g.run.map(p=>p.join(',')).join(' ')}" style="fill:none;stroke:var(--acc);stroke-width:2.5"/>`;
+  g.pts.forEach(p=>{if(p.k==='s')h+=`<rect x="${p.x-5}" y="${p.y-5}" width="10" height="10" rx="2" style="fill:var(--acc)"/>`;
+    else if(p.k==='m')h+=`<path d="M${p.x} ${p.y-6}L${p.x+6} ${p.y}L${p.x} ${p.y+6}L${p.x-6} ${p.y}Z" style="fill:var(--warn)"/>`;
+    else h+=`<circle cx="${p.x}" cy="${p.y}" r="3.5" style="fill:var(--good);opacity:.85"/>`});
+  return h+`</svg><div class="small mute">■ schriftlich · ◆ mündl./sonstige Leistung · ● Stundenbewertung · Linie: laufende Gesamtnote</div>`;
+}
+
+/* ---------- PDF (jsPDF) ---------- */
+const scriptCache={};
+function loadScript(src){return scriptCache[src]||(scriptCache[src]=new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=()=>{delete scriptCache[src];rej(new Error('load '+src))};document.head.appendChild(el)}))}
+async function getJsPDF(){await loadScript('jspdf.umd.min.js');return window.jspdf.jsPDF}
+const CP1252='€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+const T=s=>String(s??'').replace(/→/g,'->').replace(/[−]/g,'-').replace(/[≙]/g,'=').replace(/[✓]/g,'x').replace(/./gu,ch=>ch.charCodeAt(0)<256||CP1252.includes(ch)?ch:'?');
+const COL={acc:[44,90,134],good:[45,122,77],warn:[154,106,18],bad:[176,64,44],mute:[108,108,114],line:[222,220,214],zebra:[246,245,241]};
+function pdfChart(doc,data,sys,X,Y,W,H){
+  const g=chartGeo(data,sys,X,Y,W,H,16,7);
+  doc.setLineWidth(0.15);doc.setDrawColor(...COL.line);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...COL.mute);
+  g.grid.forEach(t=>{doc.line(g.x0,t.y,g.x1,t.y);doc.text(T(t.lab),g.x0-2,t.y+1,{align:'right'})});
+  if(g.empty){doc.setFontSize(9);doc.text('Keine Einträge im gewählten Zeitraum',(g.x0+g.x1)/2,(g.y0+g.y1)/2,{align:'center'});return}
+  g.xt.forEach(t=>{doc.line(t.x,g.y1,t.x,g.y1+1);doc.text(T(t.lab),t.x,g.y1+4.5,{align:'center'})});
+  if(g.run.length>1){doc.setDrawColor(...COL.acc);doc.setLineWidth(0.6);for(let i=1;i<g.run.length;i++)doc.line(g.run[i-1][0],g.run[i-1][1],g.run[i][0],g.run[i][1])}
+  else if(g.run.length===1&&!data.pts.length){doc.setFillColor(...COL.acc);doc.circle(g.run[0][0],g.run[0][1],0.9,'F')}
+  g.pts.forEach(p=>{if(p.k==='s'){doc.setFillColor(...COL.acc);doc.rect(p.x-1.1,p.y-1.1,2.2,2.2,'F')}
+    else if(p.k==='m'){doc.setFillColor(...COL.warn);doc.triangle(p.x,p.y-1.4,p.x+1.4,p.y,p.x,p.y+1.4,'F');doc.triangle(p.x,p.y-1.4,p.x-1.4,p.y,p.x,p.y+1.4,'F')}
+    else{doc.setFillColor(...COL.good);doc.circle(p.x,p.y,0.75,'F')}});
+}
+function pdfLegend(doc,x,y,course){
+  doc.setFontSize(8);doc.setTextColor(...COL.mute);let cx=x;
+  const item=(draw,lab)=>{draw(cx,y-1);doc.text(T(lab),cx+3,y);cx+=doc.getTextWidth(T(lab))+9};
+  if(!course){item((a,b)=>{doc.setFillColor(...COL.acc);doc.rect(a-1,b-1,2,2,'F')},'schriftlich');
+    item((a,b)=>{doc.setFillColor(...COL.warn);doc.triangle(a,b-1.3,a+1.3,b,a,b+1.3,'F');doc.triangle(a,b-1.3,a-1.3,b,a,b+1.3,'F')},'mündl./sonstige Leistung');
+    item((a,b)=>{doc.setFillColor(...COL.good);doc.circle(a,b,0.75,'F')},'Stundenbewertung')}
+  item((a,b)=>{doc.setDrawColor(...COL.acc);doc.setLineWidth(0.6);doc.line(a-1.5,b,a+1.5,b)},course?'Kursdurchschnitt (laufend)':'laufende Gesamtnote');
+}
+function pdfHeader(doc,c,title,sub){
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...COL.mute);
+  doc.text(T(`${c.name} · ${PERLAB[S.period]} · ${{noten:'Noten 1–6',punkte:'Notenpunkte 15–0',eg:'E/G-Noten'}[c.system]} · schriftlich ${c.wW} % / mündlich ${100-c.wW} %`),15,14);
+  doc.setFont('helvetica','bold');doc.setFontSize(17);doc.setTextColor(28,28,30);doc.text(T(title),15,23);
+  if(sub){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(60,60,64);doc.text(T(sub),15,29.5)}
+}
+function pdfTable(doc,cols,rows,y,c,title,onNewPage){
+  const rh=6.2;const head=()=>{doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...COL.mute);let x=15;cols.forEach(col=>{doc.text(T(col.t),col.r?x+col.w-1:x+1,y,{align:col.r?'right':'left'});x+=col.w});doc.setDrawColor(...COL.line);doc.setLineWidth(0.2);doc.line(15,y+1.8,195,y+1.8);y+=rh};
+  head();
+  rows.forEach((r,i)=>{if(y>282){doc.addPage();onNewPage&&onNewPage();y=20;head()}
+    if(i%2===0){doc.setFillColor(...COL.zebra);doc.rect(15,y-4.3,180,rh,'F')}
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(28,28,30);let x=15;
+    r.forEach((v,j)=>{const col=cols[j];let t=T(v);if(col.b)doc.setFont('helvetica','bold');while(t.length>1&&doc.getTextWidth(t)>col.w-2)t=t.slice(0,-2)+'…';doc.text(t,col.r?x+col.w-1:x+1,y,{align:col.r?'right':'left'});doc.setFont('helvetica','normal');x+=col.w});y+=rh});
+  return y;
+}
+function overviewRows(c){return activeStudents(c).map(s=>{const x=stats(c,s.id);const r=[s.name,showAvg(x.W,c.system)+` (${x.wc})`,showAvg(x.O,c.system)+` (${x.oc})`,showAvg(x.T,c.system)+(x.partial?'*':''),finalLab(x.T,c.system),String(x.ab.f+x.ab.e)];if(c.system==='eg')r.push(x.T!=null?absLab(x.T).replace(/ · /g,' / '):'');return r})}
+function overviewCols(c){const cols=[{t:'Name',w:c.system==='eg'?50:66,b:1},{t:'Schriftl.',w:22,r:1},{t:'Mündl.',w:22,r:1},{t:'Gesamt',w:22,r:1},{t:c.system==='punkte'?'Punkte':'Note',w:c.system==='eg'?18:24,r:1},{t:'Fehl.',w:c.system==='eg'?12:24,r:1}];if(c.system==='eg')cols.push({t:'Gy / MSA / ESA',w:34,r:1});return cols}
+function pdfStudent(doc,c,s){
+  const x=stats(c,s.id),sys=c.system,data=series(c,s.id);
+  let sub=`Schriftlich ${showAvg(x.W,sys)} (${x.wc}) · Mündlich ${showAvg(x.O,sys)} (${x.oc}) · Gesamt ${showAvg(x.T,sys)} → ${finalLab(x.T,sys)} · Fehlstunden ${x.ab.f+x.ab.e} (${x.ab.f} unentsch.)`;
+  pdfHeader(doc,c,s.name,sub);let y=34;
+  if(sys==='eg'&&x.T!=null){doc.setFontSize(9);doc.setTextColor(...COL.mute);doc.text(T('Abschlussbezogen: '+absLab(x.T)),15,y);y+=3}
+  pdfChart(doc,data,sys,15,y+3,180,82);pdfLegend(doc,31,y+93,false);y+=104;
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(28,28,30);doc.text('Einzelnoten',15,y);y+=7;
+  const KL={s:'schriftlich',m:'mündl./sonstig',o:'Stunde'};
+  const rows=data.pts.slice().reverse().map(p=>[fmtDate(p.d),KL[p.k],p.t+(p.w&&p.w!==1?` (×${String(p.w).replace('.',',')})`:''),showEntry(p.p,sys)]);
+  if(!rows.length){doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...COL.mute);doc.text('Keine Einträge im gewählten Zeitraum.',15,y);return}
+  pdfTable(doc,[{t:'Datum',w:22},{t:'Art',w:32},{t:'Bezeichnung',w:104},{t:'Note',w:22,r:1,b:1}],rows,y,c,s.name,()=>pdfHeader(doc,c,s.name+' (Forts.)'));
+}
+function pdfOverview(doc,c){
+  const n=c.students.length;pdfHeader(doc,c,'Notenverlauf – Kursübersicht',`${n} Schüler:innen · Stand ${fmtDate(todayISO())}`);
+  pdfChart(doc,{pts:[],run:courseRun(c)},c.system,15,38,180,62);pdfLegend(doc,31,108,true);
+  let y=pdfTable(doc,overviewCols(c),overviewRows(c),120,c,'',()=>pdfHeader(doc,c,'Kursübersicht (Forts.)'));
+  doc.setFontSize(8);doc.setTextColor(...COL.mute);doc.text(T('* nur ein Bereich (schriftlich oder mündlich) vorhanden – vorläufig. Fehl. = Fehlstunden.'),15,Math.min(y+2,290));
+}
+function pdfFooter(doc){const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...COL.mute);doc.text(T(`Notenbuch · erstellt ${fmtDate(todayISO())}`),15,291);doc.text(`Seite ${i} / ${n}`,195,291,{align:'right'})}}
+async function chartPDF(c,sid){
+  const J=await getJsPDF();const doc=new J({unit:'mm',format:'a4'});
+  if(sid==='all'){pdfOverview(doc,c);activeStudents(c).forEach(s=>{doc.addPage();pdfStudent(doc,c,s)})}
+  else{const s=c.students.find(x=>x.id===sid);pdfStudent(doc,c,s)}
+  pdfFooter(doc);return doc.output('blob');
+}
+function chartModal(c){
+  openModal(`<h3>Notenverlauf als PDF</h3><p class="small mute">Diagramm mit allen Einzelnoten und laufender Gesamtnote. Zeitraum: <b>${PERLAB[S.period]}</b> (oben in der Notenübersicht umschaltbar).</p>
+  <label class="f">Für</label><select id="cpSel"><option value="all">Alle Schüler:innen (Kursübersicht + eine Seite pro Person)</option>${activeStudents(c).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>
+  <div class="acts"><button class="btn" data-a="mclose">Abbrechen</button><button class="btn pri" data-a="dochartpdf">PDF erstellen</button></div>`);
+}
+function offerBlob(name,blob){return saveFile(name,blob)}
+const MIME={csv:'text/csv;charset=utf-8',json:'application/json',txt:'text/plain;charset=utf-8',pdf:'application/pdf'};
+let pendingFile=null;
+const isTouch=()=>/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+async function shareFile(file){await navigator.share({files:[file],title:file.name})}
+async function saveFile(name,data){
+  const ext=name.split('.').pop(),type=MIME[ext]||'application/octet-stream';
+  const blob=data instanceof Blob?data:new Blob([data],{type});
+  const file=new File([blob],name,{type});
+  if(/Backup/.test(name))LS.set('nb_lastBackup',todayISO());
+  if(isTouch()&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await shareFile(file);return}catch(e){
+      if(e&&e.name==='AbortError')return;
+      if(e&&e.name==='NotAllowedError'){pendingFile=file;openModal(`<h3>Datei ist fertig</h3><p class="mute">${esc(name)}</p><p class="small mute">Tippe auf „Sichern“ und wähle z. B. „In Dateien sichern“.</p><div class="acts"><button class="btn" data-a="mclose">Abbrechen</button><button class="btn pri" data-a="sharepending">Sichern / Teilen</button></div>`);return}
+    }
+  }
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);toast('Datei gespeichert');
+}
+function backupAgeText(){const d=LS.get('nb_lastBackup');if(!d)return 'Noch kein Backup erstellt.';const n=Math.round(dnum(todayISO())-dnum(d));return n<=0?'Letztes Backup: heute.':`Letztes Backup: vor ${n} Tag${n===1?'':'en'}.`}
+function pasteModal(){openModal(`<h3>Backup-Text einfügen</h3><p class="small mute">Den kompletten Backup-Text hier einfügen (mit den Zeilen BEGIN/END NOTENBUCH) – oder den JSON-Text.</p><textarea id="pasteTxt" style="min-height:200px;font-family:ui-monospace,monospace;font-size:12px" autofocus></textarea>
+  <div class="acts"><button class="btn" data-a="mclose">Abbrechen</button><button class="btn pri" data-a="dopaste">Importieren</button></div>`)}
+
+/* ---------- Backup-Formate ---------- */
+function b64enc(str){const bytes=new TextEncoder().encode(str);let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(bin)}
+function b64dec(b64){const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u)}
+const backupObj=()=>({app:'notenbuch',v:1,exported:new Date().toISOString(),courses:S.courses});
+const b64lines=()=>b64enc(JSON.stringify(backupObj())).match(/.{1,76}/g);
+function backupText(){
+  return `NOTENBUCH – SICHERUNG vom ${fmtDate(todayISO())}\nKurse: ${S.courses.map(c=>c.name).join(', ')}\n\nWiederherstellen: Notenbuch → Kurs → „Backup importieren“ → diese Datei wählen.\nDen Block unten bitte nicht verändern.\n\n-----BEGIN NOTENBUCH-----\n${b64lines().join('\n')}\n-----END NOTENBUCH-----\n`;
+}
+async function backupPDF(){
+  const J=await getJsPDF();const doc=new J({unit:'mm',format:'a4'});const per=S.period;S.period='all';
+  try{
+    doc.setFont('helvetica','bold');doc.setFontSize(20);doc.setTextColor(28,28,30);doc.text('Notenbuch – Sicherung',15,25);
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(60,60,64);
+    doc.text(T(`Erstellt am ${fmtDate(todayISO())}. Diese PDF-Datei enthält die vollständigen Daten aller Kurse.`),15,33);
+    doc.text(T('Wiederherstellen: Notenbuch → Kurs → „Backup importieren“ → diese PDF auswählen.'),15,39);
+    let y=50;doc.setFontSize(11);doc.setFont('helvetica','bold');doc.text('Enthaltene Kurse',15,y);y+=7;
+    y=pdfTable(doc,[{t:'Kurs',w:70,b:1},{t:'Notensystem',w:40},{t:'Schüler:innen',w:25,r:1},{t:'Stunden',w:20,r:1},{t:'Leistungen',w:25,r:1}],
+      S.courses.map(c=>[c.name,{noten:'Noten 1–6',punkte:'Punkte 15–0',eg:'E/G-Noten'}[c.system],String(c.students.length),String(c.lessons.length),String(c.assess.length)]),y);
+    S.courses.forEach(c=>{doc.addPage();pdfHeader(doc,c,'Notenübersicht',`Stand ${fmtDate(todayISO())}`);pdfTable(doc,overviewCols(c),overviewRows(c),38,c,'',()=>pdfHeader(doc,c,'Notenübersicht (Forts.)'))});
+    pdfFooter(doc);
+  }finally{S.period=per}
+  const buf=new Uint8Array(doc.output('arraybuffer'));
+  const tailTxt=new TextDecoder('latin1').decode(buf.subarray(Math.max(0,buf.length-1024)));
+  const m=[...tailTxt.matchAll(/startxref\s+(\d+)/g)].pop();if(!m)throw new Error('xref');
+  const extra=`\n%-----BEGIN NOTENBUCH-----\n${b64lines().map(l=>'%'+l).join('\n')}\n%-----END NOTENBUCH-----\nstartxref\n${m[1]}\n%%EOF\n`;
+  return new Blob([buf,extra],{type:'application/pdf'});
+}
+function backupModal(){
+  openModal(`<h3>Backup aller Kurse</h3><p class="small mute">Alle drei Formate lassen sich über „Backup importieren“ wiederherstellen.</p>
+  <button class="choice" data-a="bk" data-v="pdf">PDF<small>Mit lesbarer Notenübersicht zum Ablegen oder Ausdrucken. Die vollständigen Daten stecken unsichtbar in der Datei.</small></button>
+  <button class="choice" data-a="bk" data-v="txt">Textdatei (.txt)<small>Klein und robust, lässt sich auch per Mail oder in Notizen speichern.</small></button>
+  <button class="choice" data-a="bk" data-v="json">JSON<small>Technisches Format, wie bisher.</small></button>
+  <div class="acts"><button class="btn" data-a="mclose">Abbrechen</button></div>`);
+}
+function parseBackupText(t){
+  t=String(t).replace(/^﻿/,'');
+  const m=t.match(/BEGIN NOTENBUCH-*([\s\S]*?)-*END NOTENBUCH/);
+  if(m){try{return JSON.parse(b64dec(m[1].replace(/[^A-Za-z0-9+/=]/g,'')))}catch(e){}}
+  try{return JSON.parse(t.trim())}catch(e){}
+  const i=t.indexOf('{'),j=t.lastIndexOf('}');
+  if(i>=0&&j>i){const s=t.slice(i,j+1);try{return JSON.parse(s)}catch(e){}try{return JSON.parse(s.replace(/[\r\n]+/g,''))}catch(e){}}
+  return null;
+}
+async function pdfText(buf){
+  const base='./';
+  await loadScript(base+'pdf.worker.min.js');await loadScript(base+'pdf.min.js');
+  const lib=window.pdfjsLib;lib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';
+  const pdf=await lib.getDocument({data:buf,isEvalSupported:false}).promise;let out='';
+  for(let i=1;i<=pdf.numPages;i++){const tc=await(await pdf.getPage(i)).getTextContent();out+=tc.items.map(it=>it.str+(it.hasEOL?'\n':'')).join('')+'\n'}
+  return out;
+}
+async function extractBackup(file){
+  const buf=new Uint8Array(await file.arrayBuffer());
+  const isPDF=buf.length>4&&String.fromCharCode(...buf.subarray(0,5))==='%PDF-';
+  const raw=new TextDecoder(isPDF?'latin1':'utf-8').decode(buf);
+  let d=parseBackupText(raw);if(d)return d;
+  if(isPDF){d=parseBackupText(await withTimeout(pdfText(buf.slice()),30000));if(d)return d}
+  return null;
+}
+
+/* ---------- Aktionen ---------- */
+async function newCourseFlow(){
+  openModal(`<h3>Neuer Kurs</h3><label class="f">Name</label><input type="text" id="ncName" placeholder="z. B. 6c Englisch" autofocus>
+  <label class="f">Notensystem</label><select id="ncSys"><option value="noten">Noten 1–6</option><option value="eg">E/G-Noten (Stadtteilschule, E1–G6)</option><option value="punkte">Notenpunkte 15–0 (Oberstufe)</option></select>
+  <label class="f">Schriftlich in %</label><input type="number" id="ncW" min="0" max="100" step="5" value="50">
+  <div class="acts"><button class="btn" data-a="mclose">Abbrechen</button><button class="btn pri" data-a="createcourse">Anlegen</button></div>`);
+}
+function shiftDay(d){const t=new Date(S.lessonDate+'T12:00');do{t.setDate(t.getDate()+d)}while(t.getDay()===0||t.getDay()===6);
+  const c=cur();if(c)pruneLessons(c);S.lessonDate=t.toISOString().slice(0,10);render()}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,c=cur();
+  switch(a){
+    case 'mode':S.mode=b.dataset.m;LS.set('nb_mode',S.mode);start();break;
+    case 'retrycloud':start();break;
+    case 'uselocal':S.mode='local';S.banner='Dein Claude-Konto war nicht erreichbar – du arbeitest gerade nur auf diesem Gerät. Lade die Seite später neu.';start(true);break;
+    case 'tab':S.tab=b.dataset.t;S.assessId=null;if(c)pruneLessons(c);render();window.scrollTo(0,0);break;
+    case 'mres':closeModal(b.dataset.v);break;
+    case 'mclose':closeModal(null);break;
+    case 'newcourse':newCourseFlow();break;
+    case 'createcourse':{const n=$('#ncName').value.trim()||'Neuer Kurs';const nc=newCourse(n);nc.system=$('#ncSys').value;if(nc.system==='eg')nc.scale={...DEFSCALE_EG};nc.wW=Math.max(0,Math.min(100,+$('#ncW').value||50));
+      S.courses.push(nc);S.cur=nc.id;LS.set('nb_cur',nc.id);touch(nc);touchMeta();closeModal();S.tab='kurs';render();break}
+    case 'period':S.period=b.dataset.p;render();break;
+    case 'sort':S.sort=b.dataset.k;render();break;
+    case 'day':shiftDay(+b.dataset.d);break;
+    case 'att':{const L=lessonFor(c,S.lessonDate,true),sid=b.dataset.s;const n=ATT_NEXT[L.att[sid]||''];if(n)L.att[sid]=n;else delete L.att[sid];touch(c);render();break}
+    case 'q':{const L=lessonFor(c,S.lessonDate,true),sid=b.dataset.s,p=c.scale[b.dataset.k];if(L.oral[sid]===p)delete L.oral[sid];else L.oral[sid]=p;touch(c);render();break}
+    case 'snote':noteModal(c,b.dataset.s);break;
+    case 'savenote':{const sid=b.dataset.s,L=lessonFor(c,S.lessonDate,true);const r=parseInput($('#mOral').value,c);if(r.err){toast('Note nicht erkannt');return}
+      if(r.empty)delete L.oral[sid];else L.oral[sid]=r.p;const n=$('#mNote').value.trim();if(n)L.notes[sid]=n;else delete L.notes[sid];touch(c);closeModal();render();break}
+    case 'student':studentModal(c,b.dataset.s);break;
+    case 'deloral':{const l=c.lessons.find(x=>x.id===b.dataset.l);if(l){delete l.oral[b.dataset.s];touch(c);studentModal(c,b.dataset.s);render()}break}
+    case 'newassess':{const as={id:'a'+rid(),title:'',date:todayISO(),cat:'s',weight:1,res:{}};c.assess.push(as);S.assessId=as.id;touch(c);render();setTimeout(()=>{const i=document.querySelector('[data-f=aTitle]');i&&i.focus()},50);break}
+    case 'openassess':S.assessId=b.dataset.id;render();window.scrollTo(0,0);break;
+    case 'closeassess':S.assessId=null;render();break;
+    case 'delassess':{if(await ask('Leistung löschen?','Alle eingetragenen Ergebnisse dieser Leistung werden entfernt.',[{t:'Abbrechen',v:''},{t:'Löschen',v:'y',cls:'dang'}])!=='y')return;
+      c.assess=c.assess.filter(x=>x.id!==S.assessId);S.assessId=null;touch(c);render();break}
+    case 'openlesson':S.lessonDate=b.dataset.d;S.tab='stunde';render();window.scrollTo(0,0);break;
+    case 'sys':{const to=b.dataset.v;if(to===c.system)break;const egVals=Object.values(c.scale).every(v=>EGLAB[egK(v)]&&Math.abs(egP(egK(v))-v)<1e-9);
+      if(to==='eg'&&!egVals)c.scale={...DEFSCALE_EG};if(to!=='eg'&&!Object.values(c.scale).every(Number.isInteger))c.scale={...DEFSCALE};c.system=to;touch(c);render();break}
+    case 'keyreset':c.key=DEFKEY.slice();touch(c);render();toast('Abitur-Schlüssel gesetzt');break;
+    case 'keysimple':c.key=[96,91,87,82,78,73,68,64,59,54,50,45,36,27,18];touch(c);render();toast('Schlüssel 1–6 gesetzt');break;
+    case 'addstudents':{const names=$('#newNames').value.split(/\r?\n/).map(s=>s.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean);
+      if(!names.length)return;names.forEach(n=>c.students.push({id:'s'+rid(),name:n}));touch(c);render();toast(`${names.length} hinzugefügt`);break}
+    case 'delstudent':{const s=c.students.find(x=>x.id===b.dataset.s);
+      if(await ask(`${s.name} entfernen?`,'Alle Noten, Bewertungen und Fehlzeiten dieser Person in diesem Kurs werden gelöscht.',[{t:'Abbrechen',v:''},{t:'Entfernen',v:'y',cls:'dang'}])!=='y')return;
+      const sid=s.id;c.students=c.students.filter(x=>x.id!==sid);c.assess.forEach(a=>delete a.res[sid]);c.lessons.forEach(l=>{delete l.oral[sid];delete l.att[sid];delete l.notes[sid]});touch(c);render();break}
+    case 'delcourse':{if(await ask(`„${c.name}“ löschen?`,'Der Kurs mit allen Noten und dem Klassenbuch wird endgültig gelöscht. Tipp: vorher ein Backup exportieren.',[{t:'Abbrechen',v:''},{t:'Endgültig löschen',v:'y',cls:'dang'}])!=='y')return;
+      S.courses=S.courses.filter(x=>x.id!==c.id);S.deleted.add(c.id);S.cur=S.courses[0]?.id||null;touchMeta();S.tab='stunde';render();break}
+    case 'csv':offerFile(`Notenliste_${fnSafe(c.name)}_${todayISO()}.csv`,csvNoten(c),'Notenliste (CSV)');break;
+    case 'csvbuch':offerFile(`Klassenbuch_${fnSafe(c.name)}_${todayISO()}.csv`,csvBuch(c),'Klassenbuch (CSV)');break;
+    case 'backup':backupModal();break;
+    case 'bk':{const fmt=b.dataset.v;closeModal();
+      if(fmt==='json')offerFile(`Notenbuch_Backup_${todayISO()}.json`,JSON.stringify(backupObj()),'Backup (JSON)');
+      else if(fmt==='txt')offerFile(`Notenbuch_Backup_${todayISO()}.txt`,backupText(),'Backup (Text)');
+      else{toast('PDF wird erstellt …');try{offerBlob(`Notenbuch_Backup_${todayISO()}.pdf`,await backupPDF())}catch(err){toast('PDF konnte nicht erstellt werden')}}break}
+    case 'chartpdf':chartModal(c);break;
+    case 'dochartpdf':{const sid=b.dataset.s||($('#cpSel')&&$('#cpSel').value)||'all';closeModal();toast('PDF wird erstellt …');
+      try{const nm=sid==='all'?'alle':(c.students.find(x=>x.id===sid)||{}).name||'';offerBlob(`Notenverlauf_${fnSafe(c.name)}_${fnSafe(nm)}_${todayISO()}.pdf`,await chartPDF(c,sid))}catch(err){console.error(err);toast('PDF konnte nicht erstellt werden')}break}
+    case 'import':$('#importFile').click();break;
+    case 'pasteimport':pasteModal();break;
+    case 'dopaste':{const t=$('#pasteTxt').value;closeModal();await importData(parseBackupText(t));break}
+    case 'sharepending':{const f=pendingFile;pendingFile=null;closeModal();if(f){try{await shareFile(f)}catch(err){}}break}
+    case 'install':{const ev=S.installEvt;S.installEvt=null;if(ev){ev.prompt();try{await ev.userChoice}catch(err){}}render();break}
+    case 'copy':{const t=$('#cpy');try{await navigator.clipboard.writeText(t.value);toast('Kopiert')}catch(err){t.select();toast('Markiert – jetzt kopieren')}break}
+    case 'switchmode':{const to=S.mode==='cloud'?'local':'cloud';
+      const txt=to==='cloud'?'Alle Kurse werden privat in dein Claude-Konto kopiert und sind dann auf jedem Gerät verfügbar, auf dem du angemeldet bist. Gleichnamige Daten im Konto werden überschrieben.':'Alle Kurse werden in den Speicher dieses Browsers kopiert. Andere Geräte sehen spätere Änderungen dann nicht mehr. Die Kopie im Konto bleibt bestehen.';
+      if(await ask('Speicherort wechseln',txt,[{t:'Abbrechen',v:''},{t:'Übertragen',v:'y',cls:'pri'}])!=='y')return;
+      await flush();
+      if(to==='cloud'){let ok=false;try{ok=await withTimeout(initCloud(),12000)}catch(err){}if(!ok){toast('Konto nicht erreichbar');return}}
+      S.mode=to;LS.set('nb_mode',to);S.banner='';S.courses.forEach(x=>S.dirty.add(x.id));S.metaDirty=true;await flush();render();toast('Übertragen');break}
+  }
+});
+document.addEventListener('change',e=>{
+  const el=e.target,f=el.dataset&&el.dataset.f;if(!f)return;const c=cur();
+  switch(f){
+    case 'csel':if(el.value==='__new'){newCourseFlow();if(S.cur)el.value=S.cur;return}if(c)pruneLessons(c);S.cur=el.value;S.assessId=null;LS.set('nb_cur',S.cur);render();break;
+    case 'ldate':if(!el.value)return;pruneLessons(c);S.lessonDate=el.value;render();break;
+    case 'cw':c.wW=+el.value;touch(c);render();break;
+    case 'chalf':if(el.value){c.half=el.value;touch(c)}break;
+    case 'scale':c.scale[el.dataset.k]=+el.value;touch(c);break;
+    case 'key':{const v=parseFloat(el.value);if(!isNaN(v)){c.key[+el.dataset.i]=v;touch(c);if(c.key.some((x,i)=>i&&x>c.key[i-1]))toast('Achtung: Schwellen sollten absteigen')}break}
+    case 'keyeg':{const v=parseFloat(el.value);if(!isNaN(v)){c.keyEG[+el.dataset.i]=v;touch(c);if(c.keyEG.some((x,i)=>i&&x>c.keyEG[i-1]))toast('Achtung: Schwellen sollten absteigen')}break}
+    case 'sname':{const s=c.students.find(x=>x.id===el.dataset.s);if(s&&el.value.trim()){s.name=el.value.trim();touch(c)}break}
+    case 'aDate':case 'aCat':case 'aWeight':{const a=c.assess.find(x=>x.id===S.assessId);if(!a)return;
+      if(f==='aDate'&&el.value)a.date=el.value;if(f==='aCat')a.cat=el.value;if(f==='aWeight')a.weight=Math.max(0.5,parseFloat(el.value)||1);touch(c);break}
+  }
+});
+document.addEventListener('input',e=>{
+  const el=e.target,f=el.dataset&&el.dataset.f;if(!f)return;const c=cur();if(!c)return;
+  switch(f){
+    case 'ltopic':case 'lhw':{const L=lessonFor(c,S.lessonDate,true);L[f==='ltopic'?'topic':'hw']=el.value;touch(c);break}
+    case 'cname':c.name=el.value;touch(c);const o=document.querySelector(`#csel option[value="${c.id}"]`);if(o)o.textContent=el.value||'Kurs';break;
+    case 'cw':{const w=+el.value;$('#wW').textContent=w;$('#wO').textContent=100-w;$('#wbW').style.width=w+'%';$('#wbO').style.width=(100-w)+'%';break}
+    case 'aTitle':{const a=c.assess.find(x=>x.id===S.assessId);if(a){a.title=el.value;touch(c)}break}
+    case 'res':{const a=c.assess.find(x=>x.id===S.assessId);if(!a)return;const sid=el.dataset.s,r=parseInput(el.value,c),pv=$('#pv-'+sid);
+      if(r.empty){delete a.res[sid];pv.textContent='';pv.className='pv';touch(c)}
+      else if(r.err){pv.textContent='?';pv.className='pv err'}
+      else{a.res[sid]=r.p;pv.textContent=showEntry(r.p,c.system)+(r.pct!=null?'':'');pv.className='pv';touch(c)}break}
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.f==='res'){e.preventDefault();const all=[...document.querySelectorAll('[data-f=res]')];const i=all.indexOf(e.target);if(all[i+1])all[i+1].focus();else e.target.blur()}
+  if(e.key==='Escape'&&!$('#modal').classList.contains('hidden'))closeModal(null);
+});
+
+/* ---------- Start ---------- */
+function renderModeChoice(){
+  $('#main').innerHTML=`<div class="welcome"><h1>Notenbuch</h1><p class="mute">Notenlisten, mündliche Schnellbewertung und Klassenbuch. Wo sollen deine Daten liegen?</p>
+  <button class="choice" data-a="mode" data-m="cloud">Privat in meinem Claude-Konto<small>Auf Handy, Tablet und Rechner gleich. Nur du kannst die Daten sehen – auch wenn du die Seite mit Kolleg:innen teilst, bekommt jede Person ihren eigenen leeren Bereich.</small></button>
+  <button class="choice" data-a="mode" data-m="local">Nur auf diesem Gerät<small>Bleibt im Browser dieses Geräts. Wird der Browserspeicher gelöscht, sind die Daten weg – regelmäßig ein Backup exportieren.</small></button>
+  <p class="small mute">Datenschutz: Schülerdaten sind personenbezogen. Kläre mit deiner Schule, was erlaubt ist – im Zweifel Kürzel statt voller Namen verwenden. Später unter „Kurs → Daten“ umstellbar.</p></div>`;
+}
+async function start(keepBanner){
+  $('#main').innerHTML='<div class="empty">Lädt …</div>';
+  try{await loadAll()}catch(e){
+    if(S.mode==='cloud'){$('#main').innerHTML=`<div class="welcome"><h2>Konto nicht erreichbar</h2><p class="mute">Deine gespeicherten Kurse konnten gerade nicht geladen werden. Es wurde nichts überschrieben.</p>
+      <div class="row"><button class="btn pri" data-a="retrycloud">Erneut versuchen</button><button class="btn" data-a="uselocal">Vorerst nur auf diesem Gerät</button></div></div>`;return}
+    S.courses=[];
+  }
+  if(!keepBanner&&S.mode==='cloud')S.banner='';
+  render();
+}
+S.installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.installEvt=e;if(S.tab==='kurs'&&cur())render()});
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+(function boot(){
+  let lsOk=false;try{localStorage.setItem('nb_t','1');localStorage.removeItem('nb_t');lsOk=true}catch(e){}
+  S.mode='local';
+  if(!lsOk)S.banner='Dieser Browser erlaubt keinen Speicher (z. B. privates Fenster). Änderungen gehen beim Schließen verloren.';
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  start(true);
+})();
+</script>
+</body>
+</html>
